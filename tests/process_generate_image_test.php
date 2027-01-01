@@ -247,6 +247,37 @@ final class process_generate_image_test extends \advanced_testcase {
     }
 
     /**
+     * Custom extra JSON cannot replace the model, prompt, or hashed user id.
+     */
+    public function test_extra_params_cannot_override_protected_fields(): void {
+        $this->provider = $this->create_provider(
+            actionclass: \core_ai\aiactions\generate_image::class,
+            actionconfig: [
+                'model' => 'my/custom-grok',
+                'modelextraparams' => json_encode([
+                    'model' => 'hijacked-model',
+                    'user' => 'hijacked-user',
+                    'prompt' => 'hijacked prompt',
+                    'messages' => [
+                        ['role' => 'user', 'content' => 'hijacked prompt'],
+                    ],
+                    'resolution' => '2k',
+                ]),
+            ],
+        );
+        $processor = new process_generate_image($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'create_request_object');
+        $request = $method->invoke($processor, 'hashed-user');
+        $body = (object) json_decode($request->getBody()->getContents());
+
+        $this->assertEquals('my/custom-grok', $body->model);
+        $this->assertEquals('hashed-user', $body->user);
+        $this->assertEquals('This is a test prompt', $body->prompt);
+        $this->assertEquals('2k', $body->resolution);
+        $this->assertObjectNotHasProperty('messages', $body);
+    }
+
+    /**
      * Test the API error response handler method.
      */
     public function test_handle_api_error(): void {

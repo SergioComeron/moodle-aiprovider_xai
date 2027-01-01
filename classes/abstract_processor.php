@@ -54,6 +54,28 @@ abstract class abstract_processor extends process_base {
     }
 
     /**
+     * Request fields that extra JSON and stored settings must not replace.
+     *
+     * The processor sets the model, hashed user id, and prompt or messages
+     * itself. A custom extra-parameter object must not change those values.
+     *
+     * @return string[]
+     */
+    protected function get_protected_request_fields(): array {
+        return ['model', 'prompt', 'messages', 'user'];
+    }
+
+    /**
+     * Whether a request field is reserved for the processor.
+     *
+     * @param string $field Field name.
+     * @return bool
+     */
+    protected function is_protected_request_field(string $field): bool {
+        return in_array($field, $this->get_protected_request_fields(), true);
+    }
+
+    /**
      * Get the model settings.
      *
      * @return array
@@ -63,8 +85,13 @@ abstract class abstract_processor extends process_base {
         if (!empty($settings['modelextraparams'])) {
             // Custom model settings.
             $params = json_decode($settings['modelextraparams'], true);
-            foreach ($params as $key => $param) {
-                $settings[$key] = $param;
+            if (is_array($params)) {
+                foreach ($params as $key => $param) {
+                    if ($this->is_protected_request_field((string) $key)) {
+                        continue;
+                    }
+                    $settings[$key] = $param;
+                }
             }
         }
 
@@ -76,6 +103,11 @@ abstract class abstract_processor extends process_base {
             $settings['providerid'],
             $settings['modelextraparams'],
         );
+        foreach (array_keys($settings) as $key) {
+            if ($this->is_protected_request_field((string) $key)) {
+                unset($settings[$key]);
+            }
+        }
         return $settings;
     }
 

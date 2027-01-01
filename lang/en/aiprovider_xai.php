@@ -47,6 +47,7 @@ $string['action:summarise_text:systeminstruction_help'] = 'This instruction is s
 $string['apikey'] = 'xAI API key';
 $string['apikey_help'] = 'Get a key from the <a href="https://console.x.ai/" target="_blank">xAI console</a>.';
 $string['custom_model_name'] = 'Custom model name';
+$string['error:invalidimagedata'] = 'The image service did not return a valid image.';
 $string['extraparams'] = 'Extra parameters';
 $string['extraparams_help'] = 'Extra parameters can be configured here. We support JSON format. For example:
 <pre>

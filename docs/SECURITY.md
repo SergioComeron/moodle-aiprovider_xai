@@ -35,7 +35,7 @@ HTTP 5xx responses surface the reason phrase. Other statuses decode JSON and ret
 
 ## Output rendering and XSS
 
-The plugin returns generated text and a draft image file to Moodle. It does not render HTML. XSS risk sits with the placement and editor that insert the result. Image bytes are base64-decoded and written to a temp file named from a hash of the payload; the plugin does not verify that the bytes are a valid image before watermarking.
+The plugin returns generated text and a draft image file to Moodle. It does not render HTML. XSS risk sits with the placement and editor that insert the result. Image bytes are base64-decoded and checked with `getimagesizefromstring`. Only JPEG, PNG, WEBP, and GIF payloads are watermarked and stored. Any other payload fails the action without writing a draft file.
 
 ## Abuse, cost, and rate limits
 

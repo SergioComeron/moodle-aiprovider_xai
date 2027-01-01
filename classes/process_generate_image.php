@@ -52,6 +52,9 @@ class process_generate_image extends abstract_processor {
                 $this->action->get_configuration('userid'),
                 $response
             );
+            if (is_array($fileobj)) {
+                return $fileobj;
+            }
             // Add the file to the response, so the calling placement can do whatever they want with it.
             $response['draftfile'] = $fileobj;
         }
@@ -171,15 +174,61 @@ class process_generate_image extends abstract_processor {
     protected function handle_api_success(ResponseInterface $response): array {
         $responsebody = $response->getBody();
         $bodyobj = json_decode($responsebody->getContents());
+        if (!is_object($bodyobj) || empty($bodyobj->data[0]) || !is_object($bodyobj->data[0])) {
+            return $this->invalid_image_error();
+        }
         $image = $bodyobj->data[0];
+        $b64json = (is_object($image) && isset($image->b64_json) && is_string($image->b64_json))
+            ? $image->b64_json
+            : '';
+        if ($this->decode_valid_image_bytes($b64json) === null) {
+            return $this->invalid_image_error();
+        }
 
         return [
             'success' => true,
-            'b64json' => $image->b64_json,
+            'b64json' => $b64json,
             'output_format' => $this->file_extension_from_response($image, $bodyobj),
             'revisedprompt' => $image->revised_prompt ?? '',
             'model' => $this->get_model(),
         ];
+    }
+
+    /**
+     * Decode base64 image data and confirm the bytes are a supported image.
+     *
+     * @param string $b64json Base64-encoded image payload.
+     * @return string|null Raw image bytes, or null when the payload is not a real image.
+     */
+    private function decode_valid_image_bytes(string $b64json): ?string {
+        if ($b64json === '') {
+            return null;
+        }
+        $imagebytes = base64_decode($b64json, true);
+        if ($imagebytes === false || $imagebytes === '') {
+            return null;
+        }
+        $info = @getimagesizefromstring($imagebytes);
+        if ($info === false || empty($info['mime'])) {
+            return null;
+        }
+        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!in_array($info['mime'], $allowed, true)) {
+            return null;
+        }
+        return $imagebytes;
+    }
+
+    /**
+     * Error details for a response that did not contain a real image.
+     *
+     * @return array
+     */
+    private function invalid_image_error(): array {
+        return \core_ai\error\factory::create(
+            502,
+            get_string('error:invalidimagedata', 'aiprovider_xai'),
+        )->get_error_details();
     }
 
     /**
@@ -215,19 +264,22 @@ class process_generate_image extends abstract_processor {
      *
      * @param int $userid The user id.
      * @param array $response Response from the AI provider, containing 'b64json' and 'output_format'.
-     * @return \stored_file The stored draft file.
+     * @return \stored_file|array The stored draft file, or error details when the payload is not an image.
      */
     private function create_file_from_response(
         int $userid,
         array $response,
-    ): \stored_file {
+    ): \stored_file|array {
         global $CFG;
 
         require_once("{$CFG->libdir}/filelib.php");
 
         // Decode the image and store in temp dir.
-        $b64json = $response['b64json'];
-        $imagebytes = base64_decode($b64json);
+        $b64json = $response['b64json'] ?? '';
+        $imagebytes = $this->decode_valid_image_bytes(is_string($b64json) ? $b64json : '');
+        if ($imagebytes === null) {
+            return $this->invalid_image_error();
+        }
         $filename = substr(hash('sha512', $b64json), 0, 16) . '.' . $response['output_format'];
         $tempdst = make_request_directory() . DIRECTORY_SEPARATOR . $filename;
         file_put_contents($tempdst, $imagebytes);

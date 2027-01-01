@@ -406,6 +406,70 @@ final class process_generate_image_test extends \advanced_testcase {
     }
 
     /**
+     * Non-image payloads are rejected before a draft file is stored.
+     *
+     * @param string $b64json Payload passed as b64json.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalid_image_payload_provider')]
+    public function test_create_file_from_response_rejects_invalid_image(string $b64json): void {
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+
+        $processor = new process_generate_image($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'create_file_from_response');
+        $result = $method->invoke($processor, $user->id, [
+            'b64json' => $b64json,
+            'output_format' => 'jpg',
+        ]);
+
+        $this->assertIsArray($result);
+        $this->assertFalse($result['success']);
+        $this->assertEquals(502, $result['errorcode']);
+        $this->assertEquals(get_string('error:invalidimagedata', 'aiprovider_xai'), $result['errormessage']);
+    }
+
+    /**
+     * Invalid image payloads.
+     *
+     * @return array[]
+     */
+    public static function invalid_image_payload_provider(): array {
+        return [
+            'not base64' => ['%%%not-base64%%%'],
+            'base64 text' => [base64_encode('this is not an image')],
+            'empty' => [''],
+        ];
+    }
+
+    /**
+     * A successful HTTP response with non-image bytes fails the action cleanly.
+     */
+    public function test_process_rejects_non_image_bytes(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        ['mock' => $mock] = $this->get_mocked_http_client();
+        $mock->append(new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            json_encode([
+                'created' => 1719140500,
+                'data' => [
+                    (object) [
+                        'revised_prompt' => 'not an image',
+                        'b64_json' => base64_encode('this is not an image'),
+                    ],
+                ],
+            ]),
+        ));
+
+        $processor = new process_generate_image($this->provider, $this->action);
+        $result = $processor->process();
+
+        $this->assertFalse($result->get_success());
+        $this->assertEquals(502, $result->get_errorcode());
+        $this->assertEquals(get_string('error:invalidimagedata', 'aiprovider_xai'), $result->get_errormessage());
+    }
+
+    /**
      * Test process.
      */
     public function test_process(): void {

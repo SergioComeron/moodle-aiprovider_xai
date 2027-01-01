@@ -21,9 +21,7 @@ Site AI policy acceptance, course and activity AI toggles, provider enablement, 
 
 Each request sends the prompt text, model id, hashed user id, and action parameters (system instruction, sampling settings, aspect ratio, quality, resolution). Moodle core also stores action results, including prompts, in its AI action tables. The privacy provider declares an external location and states that the plugin stores no personal data of its own. xAI's handling of that data is governed by the xAI account and https://x.ai/legal/privacy-policy.
 
-The English privacy string currently says no user data is explicitly sent to xAI. That wording does not match the request body, which includes the prompt.
-
-Privacy metadata lists prompt text, model, number of images, and response format. Requests also send the hashed user id, system instruction, aspect ratio, quality, and resolution.
+The English privacy string states that the prompt and the other listed request fields are sent to xAI. Privacy metadata lists the prompt, hashed user id, model, system instruction, sampling settings, image options, response format, and custom extra parameters.
 
 ## SSRF and endpoint config
 

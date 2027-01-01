@@ -225,4 +225,36 @@ final class action_form_test extends \advanced_testcase {
         $this->assertSame('custom', $template);
         $this->assertSame('grok-build-0.1', $custom);
     }
+
+    /**
+     * Saving the action form keeps a temperature of 0.
+     */
+    public function test_get_data_keeps_zero_temperature(): void {
+        $this->setAdminUser();
+        form\action_generate_text_form::mock_submit([
+            'modeltemplate' => 'grok-4.5',
+            'model' => 'grok-4.5',
+            'custommodel' => 'grok-4.5',
+            'endpoint' => 'https://api.x.ai/v1/chat/completions',
+            'systeminstruction' => 'Write a haiku.',
+            'temperature' => '0',
+            'top_p' => '',
+            'max_completion_tokens' => '',
+            'action' => \core_ai\aiactions\generate_text::class,
+            'provider' => 'aiprovider_xai',
+            'providerid' => 1,
+        ]);
+        $form = new form\action_generate_text_form(customdata: [
+            'actionname' => 'generate_text',
+            'action' => \core_ai\aiactions\generate_text::class,
+            'providername' => 'aiprovider_xai',
+            'providerid' => 1,
+        ]);
+        $data = $form->get_data();
+
+        $this->assertNotNull($data);
+        $this->assertTrue(property_exists($data, 'temperature'));
+        $this->assertEquals(0, $data->temperature);
+        $this->assertFalse(property_exists($data, 'top_p'));
+    }
 }

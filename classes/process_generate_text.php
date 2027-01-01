@@ -58,9 +58,12 @@ class process_generate_text extends abstract_processor {
             $requestobj->messages = [$userobj];
         }
 
-        // Append the extra model settings.
+        // Append the extra model settings. Reserved request fields stay as set above.
         $modelsettings = $this->get_model_settings();
         foreach ($modelsettings as $setting => $value) {
+            if ($this->is_protected_request_field((string) $setting)) {
+                continue;
+            }
             $requestobj->$setting = $value;
         }
 

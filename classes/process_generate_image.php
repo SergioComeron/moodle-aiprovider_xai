@@ -153,8 +153,12 @@ class process_generate_image extends abstract_processor {
         $requestobj->response_format = $responseformat;
 
         // Append the extra model settings (resolution, custom JSON, and so on).
+        // Reserved request fields stay as set above.
         $modelsettings = $this->get_model_settings();
         foreach ($modelsettings as $setting => $value) {
+            if ($this->is_protected_request_field((string) $setting)) {
+                continue;
+            }
             $requestobj->$setting = $value;
         }
         return new Request(

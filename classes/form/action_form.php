@@ -114,8 +114,13 @@ class action_form extends action_settings_form {
         if (!empty($data)) {
             unset($data->custommodel);
             unset($data->modeltemplate);
-            // Unset any false-y values.
-            $data = (object) array_filter((array) $data);
+            // Drop empty optional values. Keep numeric 0, including temperature 0.
+            $data = (object) array_filter((array) $data, static function ($value): bool {
+                if ($value === 0 || $value === 0.0 || $value === '0' || $value === '0.0') {
+                    return true;
+                }
+                return !empty($value);
+            });
         }
 
         return $data;

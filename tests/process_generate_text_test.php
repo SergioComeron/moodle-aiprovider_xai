@@ -184,6 +184,58 @@ final class process_generate_text_test extends \advanced_testcase {
     }
 
     /**
+     * Custom extra JSON cannot replace the model, messages, or hashed user id.
+     */
+    public function test_extra_params_cannot_override_protected_fields(): void {
+        $this->provider = $this->create_provider(
+            actionclass: \core_ai\aiactions\generate_text::class,
+            actionconfig: [
+                'model' => 'my/custom-grok',
+                'systeminstruction' => 'Write a haiku.',
+                'modelextraparams' => json_encode([
+                    'model' => 'hijacked-model',
+                    'user' => 'hijacked-user',
+                    'messages' => [
+                        ['role' => 'user', 'content' => 'hijacked prompt'],
+                    ],
+                    'prompt' => 'hijacked prompt',
+                    'temperature' => 0,
+                ]),
+            ],
+        );
+        $processor = new process_generate_text($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'create_request_object');
+        $request = $method->invoke($processor, 'hashed-user');
+        $body = (object) json_decode($request->getBody()->getContents());
+
+        $this->assertEquals('my/custom-grok', $body->model);
+        $this->assertEquals('hashed-user', $body->user);
+        $this->assertEquals('Write a haiku.', $body->messages[0]->content);
+        $this->assertEquals('This is a test prompt', $body->messages[1]->content);
+        $this->assertEquals(0, $body->temperature);
+        $this->assertObjectNotHasProperty('prompt', $body);
+    }
+
+    /**
+     * A stored temperature of 0 is sent on the request.
+     */
+    public function test_zero_temperature_is_kept_on_the_request(): void {
+        $this->provider = $this->create_provider(
+            actionclass: \core_ai\aiactions\generate_text::class,
+            actionconfig: [
+                'systeminstruction' => 'Write a haiku.',
+                'temperature' => 0,
+            ],
+        );
+        $processor = new process_generate_text($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'create_request_object');
+        $request = $method->invoke($processor, 1);
+        $body = (object) json_decode($request->getBody()->getContents());
+
+        $this->assertEquals(0, $body->temperature);
+    }
+
+    /**
      * Test the API error response handler method.
      */
     public function test_handle_api_error(): void {

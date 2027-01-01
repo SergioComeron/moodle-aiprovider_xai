@@ -71,7 +71,7 @@ def check_archive(path):
         base = parts[-1] if parts else ""
         if (
             any(part.startswith(".git") or part in {".github", "node_modules"} for part in parts)
-            or rel in {".gitattributes", ".gitignore"}
+            or rel in {".gitattributes", ".gitignore", "AGENTS.md"}
             or rel.startswith("docs/")
             or rel == "docs"
             or rel.startswith("lang/es/")

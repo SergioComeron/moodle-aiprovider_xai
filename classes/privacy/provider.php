@@ -25,13 +25,12 @@ use core_privacy\local\request\userlist;
 /**
  * Privacy provider implementation for the xAI provider.
  *
- * The plugin stores no personal data. Prompts are sent to xAI and declared as external location metadata.
+ * The plugin stores no personal data. Request fields sent to xAI are declared as external location metadata.
  *
  * @package    aiprovider_xai
  * @copyright  2024 Matt Porritt <matt.porritt@moodle.com>
  * @copyright  2026 Sergio Comerón <sergiocomeron@icloud.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @codeCoverageIgnore
  */
 class provider implements
     \core_privacy\local\metadata\provider,
@@ -41,9 +40,18 @@ class provider implements
     public static function get_metadata(collection $collection): collection {
         $collection->add_external_location_link('aiprovider_xai', [
             'prompttext' => 'privacy:metadata:aiprovider_xai:prompttext',
+            'userid' => 'privacy:metadata:aiprovider_xai:userid',
             'model' => 'privacy:metadata:aiprovider_xai:model',
+            'systeminstruction' => 'privacy:metadata:aiprovider_xai:systeminstruction',
+            'temperature' => 'privacy:metadata:aiprovider_xai:temperature',
+            'topp' => 'privacy:metadata:aiprovider_xai:topp',
+            'maxcompletiontokens' => 'privacy:metadata:aiprovider_xai:maxcompletiontokens',
             'numberimages' => 'privacy:metadata:aiprovider_xai:numberimages',
+            'aspectratio' => 'privacy:metadata:aiprovider_xai:aspectratio',
+            'quality' => 'privacy:metadata:aiprovider_xai:quality',
+            'resolution' => 'privacy:metadata:aiprovider_xai:resolution',
             'responseformat' => 'privacy:metadata:aiprovider_xai:responseformat',
+            'extraparams' => 'privacy:metadata:aiprovider_xai:extraparams',
         ], 'privacy:metadata:aiprovider_xai:externalpurpose');
         return $collection;
     }

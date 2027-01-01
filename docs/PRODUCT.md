@@ -17,7 +17,7 @@ Site administrators who already run Moodle 5.1, 5.2, or 5.3 and want Grok as an 
 - Per-action settings: model preset or custom model id, endpoint, and for text actions a system instruction.
 - Text sampling settings on preset models: temperature, top_p, max_completion_tokens.
 - Image settings: aspect ratio and quality mapped from Moodle's action inputs; resolution `1k` or `2k` on the default image model.
-- Privacy API declaration that prompts and related request fields are sent to xAI.
+- Privacy API declaration that the prompt, hashed user id, model, system instruction, sampling settings, image options, and custom extra parameters are sent to xAI.
 - Moodle core per-user and site-wide hourly rate limits on the provider instance.
 
 ## Non-goals

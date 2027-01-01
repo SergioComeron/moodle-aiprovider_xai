@@ -1,0 +1,91 @@
+name: Bump Version on Main
+
+# After a push to main, compute the next vX.Y.Z from conventional commits
+# since the latest release tag, update version.php and CHANGES.md, push that
+# commit to main, and push the tag. The tag push starts release.yml.
+#
+# The repository secret PAT_TOKEN is required. Use a fine-grained personal
+# access token limited to this repository with Contents: Read and write.
+# The token owner must be allowed to bypass main branch protection: GitHub
+# does not start a second workflow from a tag pushed with GITHUB_TOKEN, and
+# the default Actions token cannot push to a protected branch.
+#
+# The bump commit message starts with "chore: bump version", and this
+# workflow skips that message so the push cannot loop.
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: bump-version-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    name: Bump version
+    runs-on: ubuntu-24.04
+    if: >-
+      ${{ !startsWith(github.event.head_commit.message,
+      'chore: bump version') }}
+    steps:
+      - name: Require PAT_TOKEN
+        env:
+          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PAT_TOKEN}" ]]; then
+            echo "::error::Repository secret PAT_TOKEN is missing or empty."
+            echo "Create a fine-grained personal access token for this repository only"
+            echo "with Contents: Read and write, then add it as the Actions secret PAT_TOKEN."
+            echo "The token owner must be allowed to bypass branch protection on main."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - name: Compute and apply the next version
+        id: bump
+        run: bash .github/release/bump-version.sh
+
+      - name: Commit and push the version bump
+        id: commit
+        if: ${{ steps.bump.outputs.skipped != 'true' }}
+        env:
+          NEW_TAG: ${{ steps.bump.outputs.new_tag }}
+          BUILD: ${{ steps.bump.outputs.build }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.php CHANGES.md
+          if git diff --staged --quiet; then
+            echo "No changes to version.php or CHANGES.md; skipping commit and tag."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "chore: bump version to ${NEW_TAG} (build ${BUILD})"
+          git push origin HEAD:main
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push the release tag
+        if: >-
+          ${{ steps.bump.outputs.skipped != 'true'
+          && steps.commit.outputs.skipped == 'false' }}
+        env:
+          NEW_TAG: ${{ steps.bump.outputs.new_tag }}
+        run: |
+          set -euo pipefail
+          git tag "${NEW_TAG}"
+          git push origin "refs/tags/${NEW_TAG}"
+          # The tag is pushed with PAT_TOKEN, so release.yml starts from
+          # its `on: push: tags` trigger. GITHUB_TOKEN cannot do that.

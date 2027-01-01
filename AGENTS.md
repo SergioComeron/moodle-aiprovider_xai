@@ -16,8 +16,10 @@ This repository is the Moodle AI provider plugin `aiprovider_xai`. It sends Mood
 | `lang/en/aiprovider_xai.php` | Shipped English strings. |
 | `docs/translations/es/` | Spanish reference draft for AMOS. Not a language pack. |
 | `tests/` | PHPUnit tests and fixtures. |
-| `.github/workflows/moodle-plugin-ci.yml` | CI on GitHub-hosted `ubuntu-24.04` runners. |
+| `.github/workflows/moodle-plugin-ci.yml` | CI on GitHub-hosted `ubuntu-24.04` runners. `CI passed` can be the single required check. |
+| `.github/workflows/bump-version.yml` | On push to `main`, bumps version, changelog, and tag. |
 | `.github/workflows/release.yml` | Tag-driven ZIP, GitHub Release, and Marketplace publish. |
+| `.github/release/bump-version.sh` | Next semver, `YYYYMMDDNN` build, and `CHANGES.md` entry. |
 
 Moodle installs the plugin into `ai/provider/xai`. The installable ZIP is built with `git archive --prefix=xai/`. `AGENTS.md` and `docs/` are `export-ignore`. Screenshots stay in `docs/screenshots/` for the README and the Marketplace listing.
 
@@ -62,7 +64,27 @@ CI uses PHP 8.2/8.3, Moodle 5.1–5.3, and PostgreSQL or MariaDB. Keep runners G
 - Work and pull requests target `dev`.
 - `main` is updated only by a release pull request from `dev` into `main`.
 - Do not commit feature work directly to `main`.
+- Do not bump `$plugin->version`, `$plugin->release`, or `CHANGES.md` by hand for a release. After the release pull request lands on `main`, `.github/workflows/bump-version.yml` does that, commits `chore: bump version …`, and pushes the `vX.Y.Z` tag.
 - Marketplace publishing stays on version tags (`vX.Y.Z`) via `release.yml`. Do not add `dev` to that workflow.
+
+## Commit titles
+
+Use a conventional commit prefix on every commit that will land on `dev` or `main`. Squash-merge titles must use the same prefixes, because the version bump reads commit subjects since the latest `vX.Y.Z` tag:
+
+- `feat!:` or `feat(scope)!:` — next major (`1.0.1` → `2.0.0`)
+- `feat:` or `feat(scope):` — next minor (`1.0.1` → `1.1.0`)
+- any other prefix, including `fix:`, `chore:`, `docs:`, `ci:` — next patch (`1.0.1` → `1.0.2`)
+
+A title with no prefix is treated as a patch. Prefer `fix:` for bug fixes so `CHANGES.md` stays readable.
+
+## Release
+
+1. Land the work on `dev` with conventional squash titles.
+2. Open a release pull request from `dev` into `main` and merge it. Do not tag by hand.
+3. `bump-version.yml` runs on that push to `main`. It needs the repository secret `PAT_TOKEN`: a fine-grained personal access token limited to this repository, with Contents read and write (Metadata read is included by GitHub). The token owner must be allowed to bypass branch protection on `main`, because the bump commit and the tag are pushed to that protected branch, and a tag pushed with `GITHUB_TOKEN` would not start `release.yml`.
+4. The workflow skips its own `chore: bump version` commit. The tag push starts `release.yml`, which builds the ZIP, publishes the GitHub Release, and submits the Marketplace version.
+
+If `PAT_TOKEN` is missing, the bump workflow fails and no tag is created.
 
 ## Language strings
 

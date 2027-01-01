@@ -129,3 +129,20 @@ jobs:
       - name: Mark cancelled jobs as failed.
         if: ${{ cancelled() }}
         run: exit 1
+
+  ci-passed:
+    name: CI passed
+    needs: test
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every matrix job to succeed
+        env:
+          MATRIX_RESULT: ${{ needs.test.result }}
+        run: |
+          set -euo pipefail
+          echo "Matrix result: ${MATRIX_RESULT}"
+          if [[ "${MATRIX_RESULT}" != "success" ]]; then
+            echo "::error::CI matrix did not succeed (result: ${MATRIX_RESULT})."
+            exit 1
+          fi

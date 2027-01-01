@@ -78,17 +78,27 @@ Bugs and feature requests: https://github.com/SergioComeron/moodle-aiprovider_xa
 
 Work and pull requests target `dev`. `main` is updated only by a release pull request from `dev` into `main`. Do not commit feature work or a release bump directly to `main`.
 
-`.github/workflows/release.yml` builds the plugin ZIP, publishes a GitHub Release, and submits that ZIP to the [Moodle plugins directory](https://marketplace.moodle.com/). Create the tag locally and push it. The workflow does not create tags.
+Commit subjects, and squash-merge titles, must use a conventional commit prefix. The version bump reads those subjects since the latest `vX.Y.Z` tag:
+
+- `feat!:` or `feat(scope)!:` — major
+- `feat:` or `feat(scope):` — minor
+- any other prefix, such as `fix:` or `chore:` — patch
+
+`.github/workflows/bump-version.yml` runs on every push to `main` except its own `chore: bump version` commit. It sets `$plugin->release` to the next three-part version, sets `$plugin->version` to a `YYYYMMDDNN` build that is greater than the current value, prepends a `CHANGES.md` section headed `## v` plus that release, commits, pushes to `main`, and pushes the tag. Leave `$plugin->maturity` as `MATURITY_STABLE` for a stable release.
+
+That workflow needs the repository secret `PAT_TOKEN`. Create a fine-grained personal access token limited to this repository only, with Contents read and write, then add it in GitHub under Settings → Secrets and variables → Actions. GitHub includes Metadata read on that token automatically. The token owner must be allowed to bypass branch protection on `main`. The bump commit and the tag are pushed to that protected branch. A tag pushed with the default `GITHUB_TOKEN` would not start the release workflow. If `PAT_TOKEN` is missing, the bump fails and no tag is created.
+
+After this workflow is on `main`, branch protection can require the single check `CI passed` instead of each matrix job.
+
+`.github/workflows/release.yml` builds the plugin ZIP, publishes a GitHub Release, and submits that ZIP to the [Moodle plugins directory](https://marketplace.moodle.com/). The tag push starts that workflow. Do not create the tag by hand for a normal release.
 
 Set the repository secret `MOODLE_MARKETPLACE_TOKEN` to a Moodle Marketplace API token. Create the token under Account settings → Security at <https://marketplace.moodle.com/account/security>, then add it in GitHub under Settings → Secrets and variables → Actions. The Marketplace step stops before the upload when that secret is missing, and the token is not written to the log.
 
-1. On `dev`, in `version.php`, set `$plugin->release` to a three-part version such as `1.0.2`, and increase `$plugin->version` (`YYYYMMDDXX`) when the code changes. Leave `$plugin->maturity` as `MATURITY_STABLE` for a stable release.
-2. Add a section to `CHANGES.md` whose heading is exactly `## v` plus that release, for example `## v1.0.2`, and describe the release under it.
-3. Commit and push that change to `dev`.
-4. Open a release pull request from `dev` into `main` and merge it.
-5. Tag the merge commit on `main` as `v` plus `$plugin->release`, then push the tag. Release `1.0.2` uses the tag `v1.0.2`.
+1. Land the work on `dev` with conventional squash titles.
+2. Open a release pull request from `dev` into `main` and merge it.
+3. Wait for the bump workflow to push `chore: bump version to vX.Y.Z` and the matching tag.
 
-Pushing the tag runs the workflow. It fails when the tag is not exactly `v` followed by `$plugin->release` inside the built ZIP. It builds `aiprovider_xai_<version>.zip`, where `<version>` is `$plugin->version`, with `git archive --prefix=xai/`. `.gitattributes` `export-ignore` drops `.git*`, `.github/`, `AGENTS.md`, `docs/`, `lang/es/`, `node_modules/`, `phpunit.xml`, and `*.dist` files. Tests and `lang/en` stay in the ZIP. The archive root is `xai/`, which Moodle installs into `ai/provider/xai`. Screenshots stay in `docs/screenshots/` for this README and for the Marketplace listing. They are not installed with the plugin.
+Pushing the tag runs the release workflow. It fails when the tag is not exactly `v` followed by `$plugin->release` inside the built ZIP. It builds `aiprovider_xai_<version>.zip`, where `<version>` is `$plugin->version`, with `git archive --prefix=xai/`. `.gitattributes` `export-ignore` drops `.git*`, `.github/`, `AGENTS.md`, `docs/`, `lang/es/`, `node_modules/`, `phpunit.xml`, and `*.dist` files. Tests and `lang/en` stay in the ZIP. The archive root is `xai/`, which Moodle installs into `ai/provider/xai`. Screenshots stay in `docs/screenshots/` for this README and for the Marketplace listing. They are not installed with the plugin.
 
 The ZIP is attached to the GitHub Release for that tag. Notes for a new GitHub Release come from the `CHANGES.md` or `CHANGELOG.md` section whose heading contains the tag or `$plugin->release`. When that section is missing, GitHub generates the notes from commits since the previous release. When the GitHub Release already exists, the workflow leaves its title and notes unchanged and replaces the ZIP asset.
 

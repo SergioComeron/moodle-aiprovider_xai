@@ -25,7 +25,7 @@ Installation is a normal plugin ZIP. There are no extra plugin dependencies and 
 
 ## Screenshots
 
-Captured on Moodle 5.3. The API key is masked. These files are in the git repository for the README and for this submission. `docs/` is marked `export-ignore`, so a plugin ZIP built with `git archive` does not install them.
+Captured on Moodle 5.3. The API key is masked. These files stay in `docs/screenshots/` for the README and for this submission. `docs/` is marked `export-ignore`, so a plugin ZIP built with `git archive` does not install them.
 
 ![AI providers list with an xAI instance](screenshots/2-ai-providers.png)
 

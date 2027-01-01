@@ -19,7 +19,7 @@ This repository is the Moodle AI provider plugin `aiprovider_xai`. It sends Mood
 | `.github/workflows/moodle-plugin-ci.yml` | CI on GitHub-hosted `ubuntu-24.04` runners. |
 | `.github/workflows/release.yml` | Tag-driven ZIP, GitHub Release, and Marketplace publish. |
 
-Moodle installs the plugin into `ai/provider/xai`. The installable ZIP is built with `git archive --prefix=xai/`. `docs/` is `export-ignore`.
+Moodle installs the plugin into `ai/provider/xai`. The installable ZIP is built with `git archive --prefix=xai/`. `AGENTS.md` and `docs/` are `export-ignore`. Screenshots stay in `docs/screenshots/` for the README and the Marketplace listing.
 
 ## Commands
 

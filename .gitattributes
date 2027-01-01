@@ -2,6 +2,9 @@
 # The release workflow builds that ZIP with --prefix=xai/, which Moodle
 # installs into ai/provider/xai. English strings ship; translations go to AMOS.
 # Tests stay in the package.
+# Screenshots stay in docs/screenshots for the README and the Marketplace
+# listing. docs/ is export-ignore, so those files are not installed.
+AGENTS.md export-ignore
 docs/ export-ignore
 lang/es/ export-ignore
 .github/ export-ignore

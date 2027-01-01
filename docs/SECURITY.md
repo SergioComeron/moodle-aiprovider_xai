@@ -31,7 +31,7 @@ Each action stores an endpoint. The form type is `PARAM_URL`. Defaults are `http
 
 ## Error messages
 
-HTTP 5xx responses surface the reason phrase. Other statuses decode JSON and return `$bodyobj->error->message` to the placement. The plugin does not strip secrets from that string. A 4xx body that is not that shape can raise a PHP error instead of a clean action failure. Transport exceptions return Guzzle's message.
+Error responses are parsed without assuming `error.message`. xAI string errors, OpenAI-style `error.message` objects, a top-level `message`, and a bare JSON string are accepted. Any other body, including HTML, falls back to the HTTP reason phrase. The configured API key and `Bearer` tokens are stripped from the message returned to the placement. Transport exceptions, including timeouts, follow the same redaction.
 
 ## Output rendering and XSS
 
@@ -43,4 +43,4 @@ Moodle core AI rate limits are per provider component, per user and site-wide, o
 
 ## Idempotency, retries, timeouts
 
-Calls are not idempotent. The plugin does not retry. A user retry is a new xAI request. `\core\http_client` is used with no plugin `timeout`, so a slow xAI call blocks the PHP request until Guzzle, PHP, or the web server gives up. There is no background job.
+Calls are not idempotent. The plugin does not retry. A user retry is a new xAI request. `\core\http_client` uses a 10 second connect timeout and a 120 second response timeout. There is no background job.

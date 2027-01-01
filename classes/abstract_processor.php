@@ -18,7 +18,7 @@ namespace aiprovider_xai;
 
 use core\http_client;
 use core_ai\process_base;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\RequestOptions;
 use Psr\Http\Message\RequestInterface;
@@ -34,6 +34,12 @@ use Psr\Http\Message\UriInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class abstract_processor extends process_base {
+    /** @var int Seconds to wait for the TCP connection to xAI. */
+    protected const HTTP_CONNECT_TIMEOUT = 10;
+
+    /** @var int Seconds to wait for the full xAI response. */
+    protected const HTTP_TIMEOUT = 120;
+
     /**
      * Get the endpoint URI.
      *
@@ -121,10 +127,18 @@ abstract class abstract_processor extends process_base {
             $response = $client->send($request, [
                 'base_uri' => $this->get_endpoint(),
                 RequestOptions::HTTP_ERRORS => false,
+                RequestOptions::CONNECT_TIMEOUT => self::HTTP_CONNECT_TIMEOUT,
+                RequestOptions::TIMEOUT => self::HTTP_TIMEOUT,
             ]);
-        } catch (RequestException $e) {
-            // Handle any exceptions.
-            return \core_ai\error\factory::create($e->getCode(), $e->getMessage())->get_error_details();
+        } catch (GuzzleException $e) {
+            // Handle transport failures, including timeouts. Do not leak the API key.
+            // Guzzle uses code 0 for connection errors; the AI error factory rejects that.
+            $code = (int) $e->getCode();
+            if ($code <= 0) {
+                $code = 503;
+            }
+            $message = $this->redact_secrets($e->getMessage());
+            return \core_ai\error\factory::create($code, $message)->get_error_details();
         }
 
         // Double-check the response codes, in case of a non 200 that didn't throw an error.
@@ -144,13 +158,65 @@ abstract class abstract_processor extends process_base {
      */
     protected function handle_api_error(ResponseInterface $response): array {
         $status = $response->getStatusCode();
-        if ($status >= 500 && $status < 600) {
-            $errormessage = $response->getReasonPhrase();
-        } else {
-            $bodyobj = json_decode($response->getBody()->getContents());
-            $errormessage = $bodyobj->error->message;
-        }
+        $errormessage = $this->extract_api_error_message($response);
 
         return \core_ai\error\factory::create($status, $errormessage)->get_error_details();
+    }
+
+    /**
+     * Read a safe error message from an xAI or OpenAI-style error response.
+     *
+     * xAI often returns {"error": "..."}. OpenAI-style bodies use
+     * {"error": {"message": "..."}}. Other shapes, including HTML, fall back
+     * to the HTTP reason phrase. The API key is stripped from the result.
+     *
+     * @param ResponseInterface $response The error response.
+     * @return string
+     */
+    protected function extract_api_error_message(ResponseInterface $response): string {
+        $fallback = trim($response->getReasonPhrase());
+        if ($fallback === '') {
+            $fallback = 'The xAI API request failed.';
+        }
+
+        $body = (string) $response->getBody();
+        $decoded = json_decode($body);
+        $message = null;
+        if (is_string($decoded) && $decoded !== '') {
+            $message = $decoded;
+        } else if (is_object($decoded)) {
+            if (isset($decoded->error) && is_string($decoded->error) && $decoded->error !== '') {
+                $message = $decoded->error;
+            } else if (
+                isset($decoded->error) && is_object($decoded->error)
+                    && isset($decoded->error->message) && is_string($decoded->error->message)
+                    && $decoded->error->message !== ''
+            ) {
+                $message = $decoded->error->message;
+            } else if (isset($decoded->message) && is_string($decoded->message) && $decoded->message !== '') {
+                $message = $decoded->message;
+            }
+        }
+
+        if ($message === null) {
+            $message = $fallback;
+        }
+
+        return $this->redact_secrets($message);
+    }
+
+    /**
+     * Remove the configured API key and bearer tokens from a message.
+     *
+     * @param string $message Raw error text.
+     * @return string
+     */
+    protected function redact_secrets(string $message): string {
+        $apikey = (string) ($this->provider->config['apikey'] ?? '');
+        if ($apikey !== '') {
+            $message = str_replace($apikey, '[redacted]', $message);
+        }
+        $redacted = preg_replace('/Bearer\s+\S+/i', 'Bearer [redacted]', $message);
+        return is_string($redacted) ? $redacted : $message;
     }
 }

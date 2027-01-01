@@ -276,6 +276,88 @@ final class process_generate_text_test extends \advanced_testcase {
     }
 
     /**
+     * Error bodies that are not error.message still produce a clean failure.
+     *
+     * @param int $status HTTP status.
+     * @param string $body Response body.
+     * @param string $expected Expected error message.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformed_error_body_provider')]
+    public function test_handle_api_error_malformed_bodies(int $status, string $body, string $expected): void {
+        $processor = new process_generate_text($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'handle_api_error');
+        $response = new Response($status, ['Content-Type' => 'application/json'], $body);
+
+        $result = $method->invoke($processor, $response);
+
+        $this->assertEquals($status, $result['errorcode']);
+        $this->assertEquals($expected, $result['errormessage']);
+        $this->assertStringNotContainsString('123', $result['errormessage']);
+    }
+
+    /**
+     * Malformed and xAI-style error bodies.
+     *
+     * @return array[]
+     */
+    public static function malformed_error_body_provider(): array {
+        return [
+            'xai string error' => [401, '{"code":"unauthenticated","error":"Incorrect API key provided."}',
+                'Incorrect API key provided.'],
+            'html body' => [400, '<html><body>Bad gateway</body></html>', 'Bad Request'],
+            'error object without message' => [422, '{"error":{"code":"invalid"}}', 'Unprocessable Entity'],
+            'empty body' => [404, '', 'Not Found'],
+            'bare json string' => [422, '"Failed to deserialize the JSON body"', 'Failed to deserialize the JSON body'],
+            'server error html' => [502, '<html>upstream failed</html>', 'Bad Gateway'],
+            'key leaked in message' => [401, '{"error":{"message":"Invalid key 123"}}', 'Invalid key [redacted]'],
+        ];
+    }
+
+    /**
+     * Outbound calls set connect and response timeouts.
+     */
+    public function test_query_ai_api_sets_http_timeouts(): void {
+        $history = [];
+        ['mock' => $mock] = $this->get_mocked_http_client($history);
+        $mock->append(new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            $this->responsebodyjson,
+        ));
+
+        $processor = new process_generate_text($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'query_ai_api');
+        $result = $method->invoke($processor);
+
+        $this->assertTrue($result['success']);
+        $this->assertCount(1, $history);
+        $this->assertEquals(10, $history[0]['options']['connect_timeout']);
+        $this->assertEquals(120, $history[0]['options']['timeout']);
+    }
+
+    /**
+     * A transport failure returns a clean error and does not leak the API key.
+     */
+    public function test_query_ai_api_transport_error_redacts_key(): void {
+        ['mock' => $mock] = $this->get_mocked_http_client();
+        $mock->append(function ($request) {
+            throw new \GuzzleHttp\Exception\ConnectException(
+                'Connection timed out using key 123 and Authorization Bearer 123',
+                $request,
+            );
+        });
+
+        $processor = new process_generate_text($this->provider, $this->action);
+        $method = new \ReflectionMethod($processor, 'query_ai_api');
+        $result = $method->invoke($processor);
+
+        $this->assertFalse($result['success']);
+        $this->assertEquals(503, $result['errorcode']);
+        $this->assertStringNotContainsString('123', $result['errormessage']);
+        $this->assertStringContainsString('[redacted]', $result['errormessage']);
+    }
+
+    /**
      * Test the API success response handler method.
      */
     public function test_handle_api_success(): void {

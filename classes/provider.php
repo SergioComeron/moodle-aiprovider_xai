@@ -46,7 +46,71 @@ class provider extends \core_ai\provider {
 
     #[\Override]
     public function add_authentication_headers(RequestInterface $request): RequestInterface {
-        return $request->withAddedHeader('Authorization', "Bearer {$this->config['apikey']}");
+        return $request->withAddedHeader('Authorization', 'Bearer ' . $this->get_api_key());
+    }
+
+    /**
+     * Return the plaintext API key, migrating a legacy plaintext value.
+     *
+     * @return string Plaintext key, or an empty string when it cannot be read.
+     */
+    public function get_api_key(): string {
+        $stored = (string) ($this->config['apikey'] ?? '');
+        $plain = api_key::decrypt($stored);
+        if ($plain === null) {
+            return '';
+        }
+        if ($plain !== '' && !api_key::is_encrypted($stored)) {
+            $this->migrate_plaintext_key($plain);
+        }
+        return $plain;
+    }
+
+    /**
+     * Whether the stored key is present but cannot be decrypted on this site.
+     *
+     * @return bool
+     */
+    public function api_key_unreadable(): bool {
+        $stored = (string) ($this->config['apikey'] ?? '');
+        return $stored !== '' && api_key::decrypt($stored) === null;
+    }
+
+    /**
+     * Rewrite a legacy plaintext key as ciphertext. Safe to call more than once.
+     *
+     * @param string $plain Plaintext key.
+     */
+    private function migrate_plaintext_key(string $plain): void {
+        if (empty($this->id)) {
+            return;
+        }
+        global $DB;
+        $record = $DB->get_record('ai_providers', ['id' => $this->id], 'id, config', IGNORE_MISSING);
+        if (!$record) {
+            return;
+        }
+        $config = json_decode($record->config, true);
+        if (!is_array($config)) {
+            return;
+        }
+        $stored = (string) ($config['apikey'] ?? '');
+        if ($stored === '' || api_key::is_encrypted($stored)) {
+            return;
+        }
+        $config['apikey'] = api_key::encrypt($plain);
+        $DB->set_field('ai_providers', 'config', json_encode($config), ['id' => $this->id]);
+    }
+
+    #[\Override]
+    public function to_record(): \stdClass {
+        $record = parent::to_record();
+        $config = json_decode($record->config, true);
+        if (is_array($config) && isset($config['apikey'])) {
+            $config['apikey'] = api_key::encrypt((string) $config['apikey']);
+            $record->config = json_encode($config);
+        }
+        return $record;
     }
 
     #[\Override]
@@ -91,6 +155,6 @@ class provider extends \core_ai\provider {
      * @return bool Return true if configured.
      */
     public function is_provider_configured(): bool {
-        return !empty($this->config['apikey']);
+        return $this->get_api_key() !== '';
     }
 }

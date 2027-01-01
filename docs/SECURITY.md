@@ -4,7 +4,7 @@ This note describes the threat model for `aiprovider_xai`. Vulnerability reports
 
 ## API key storage and exposure
 
-The instance form uses `passwordunmask` for the key. Moodle core stores provider instance config as JSON in `ai_providers.config` (`core_ai\provider::to_record()`). This plugin does not encrypt the key. Anyone with database or backup access can read it. The key is sent only as `Authorization: Bearer` on the outbound request. It is not written to plugin tables. Administrators who can edit AI providers can unmask the field.
+The instance form uses `passwordunmask` for the key. The plugin encrypts the key with `\core\encryption` before Moodle stores provider instance config as JSON in `ai_providers.config`. A legacy plaintext key is encrypted the next time it is read or saved. Anyone with the database and this site's encryption key can recover it. A database restored onto a site with a different encryption key cannot decrypt the stored value: the provider reports that it is not configured, requests fail with a message asking the administrator to enter the key again, and the ciphertext is not shown. The key is sent only as `Authorization: Bearer` on the outbound request. It is not written to plugin tables. Administrators who can edit AI providers can unmask the decrypted field.
 
 ## Who can trigger actions
 

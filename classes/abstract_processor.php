@@ -148,6 +148,13 @@ abstract class abstract_processor extends process_base {
 
     #[\Override]
     protected function query_ai_api(): array {
+        if ($this->provider instanceof provider && $this->provider->api_key_unreadable()) {
+            return \core_ai\error\factory::create(
+                401,
+                get_string('error:apikeyunreadable', 'aiprovider_xai'),
+            )->get_error_details();
+        }
+
         $endpoint = (string) $this->get_endpoint();
         if (!endpoint_policy::is_allowed($endpoint, $this->provider->config)) {
             return \core_ai\error\factory::create(
@@ -252,7 +259,7 @@ abstract class abstract_processor extends process_base {
      * @return string
      */
     protected function redact_secrets(string $message): string {
-        $apikey = (string) ($this->provider->config['apikey'] ?? '');
+        $apikey = $this->provider instanceof provider ? $this->provider->get_api_key() : '';
         if ($apikey !== '') {
             $message = str_replace($apikey, '[redacted]', $message);
         }

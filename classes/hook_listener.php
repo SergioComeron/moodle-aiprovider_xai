@@ -49,6 +49,25 @@ class hook_listener {
         );
         $mform->addHelpButton('apikey', 'apikey', 'aiprovider_xai');
         $mform->addRule('apikey', get_string('required'), 'required', null, 'client');
+
+        // Optional extra host, off unless an administrator enables it.
+        $mform->addElement(
+            'checkbox',
+            'allowcustomendpointhost',
+            get_string('allowcustomendpointhost', 'aiprovider_xai'),
+        );
+        $mform->addHelpButton('allowcustomendpointhost', 'allowcustomendpointhost', 'aiprovider_xai');
+        $mform->setDefault('allowcustomendpointhost', 0);
+
+        $mform->addElement(
+            'text',
+            'customendpointhost',
+            get_string('customendpointhost', 'aiprovider_xai'),
+            ['size' => 40],
+        );
+        $mform->setType('customendpointhost', PARAM_TEXT);
+        $mform->addHelpButton('customendpointhost', 'customendpointhost', 'aiprovider_xai');
+        $mform->hideIf('customendpointhost', 'allowcustomendpointhost', 'notchecked');
     }
 
     /**

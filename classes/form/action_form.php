@@ -143,6 +143,14 @@ class action_form extends action_settings_form {
             $errors['custommodel'] = get_string('required');
         }
 
+        // Endpoints must be HTTPS on an allowed xAI host, or the administrator override.
+        if (!empty($data['endpoint'])) {
+            $providerconfig = \aiprovider_xai\endpoint_policy::provider_config_for_id($this->providerid);
+            if (!\aiprovider_xai\endpoint_policy::is_allowed($data['endpoint'], $providerconfig)) {
+                $errors['endpoint'] = get_string('error:endpointnotallowed', 'aiprovider_xai');
+            }
+        }
+
         return $errors;
     }
 

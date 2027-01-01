@@ -25,7 +25,7 @@ The English privacy string states that the prompt and the other listed request f
 
 ## SSRF and endpoint config
 
-Each action stores an endpoint. The form type is `PARAM_URL`. Defaults are `https://api.x.ai/...`. The plugin does not restrict the host to xAI. Moodle `\core\http_client` applies the site cURL blocked-hosts and blocked-ports lists when HTTP security is enabled. If that list is empty, a changed endpoint can send the Bearer key and the prompt to another server. Treat endpoint edits as an administrator trust decision, and keep HTTP security configured.
+Each action stores an endpoint. The form type is `PARAM_URL`. Defaults are `https://api.x.ai/...`. The plugin accepts HTTPS only, on `api.x.ai`, `api.grok.com`, `us.api.x.ai`, or `us.api.grok.com`. An administrator can enable one extra host on the provider instance, off by default, for a proxy. A saved endpoint outside that list is rejected on the action form and again before the request is sent, with a message that names the allowed hosts and the override. Moodle `\core\http_client` still applies the site cURL blocked-hosts and blocked-ports lists when HTTP security is enabled. Keep HTTP security configured.
 
 ## Error messages
 

@@ -53,6 +53,6 @@ sequenceDiagram
 - **Base64 images.** Hosted URLs expire, so the plugin asks for `b64_json`.
 - **Hashed user id.** Core `generate_userid()` sends `sha256(siteidentifier + userid)`, not the Moodle user id or name.
 - **Synchronous HTTP.** The PHP request waits on xAI. There is no queue or retry. Calls use a 10 second connect timeout and a 120 second response timeout. Failures return to the placement; the user can try again, which is a new billed call.
-- **Admin-controlled endpoint.** Defaults point at `api.x.ai`. An administrator can change the URL. The plugin does not pin the host.
+- **Admin-controlled endpoint.** Defaults point at `api.x.ai`. Endpoints must use HTTPS and a documented xAI host. An administrator can allow one extra host for a proxy. Moodle's cURL blocked-host list still applies.
 - **Rate limits are Moodle's.** `process_base::process()` calls `is_request_allowed()` on the core provider. Limits apply only when the instance enables them. The plugin adds no second limiter.
 - **Reasoning tokens.** Stored completion tokens add `completion_tokens_details.reasoning_tokens` because xAI bills those as output and omits them from `completion_tokens`.

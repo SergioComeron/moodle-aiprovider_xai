@@ -44,9 +44,14 @@ $string['action:summarise_text:model_help'] = 'The model used to summarise the p
 $string['action:summarise_text:systeminstruction'] = 'System instruction';
 $string['action:summarise_text:systeminstruction_default'] = 'Summarise the user\'s text. Return the summary in plain text only, in the same language as the input text. No markdown, greetings, or platitudes.';
 $string['action:summarise_text:systeminstruction_help'] = 'This instruction is sent to the AI model along with the user\'s prompt. Editing this instruction is not recommended unless absolutely required.';
+$string['allowcustomendpointhost'] = 'Allow an extra endpoint host';
+$string['allowcustomendpointhost_help'] = 'Off by default. Enable this only to send requests through a proxy or another host you control. The extra host must still use HTTPS. Moodle\'s blocked-host list still applies.';
 $string['apikey'] = 'xAI API key';
 $string['apikey_help'] = 'Get a key from the <a href="https://console.x.ai/" target="_blank">xAI console</a>.';
 $string['custom_model_name'] = 'Custom model name';
+$string['customendpointhost'] = 'Extra endpoint host';
+$string['customendpointhost_help'] = 'Host name only, without a scheme or path. For example proxy.example.com. This host is used only when the extra endpoint host setting is enabled.';
+$string['error:endpointnotallowed'] = 'The configured endpoint must use HTTPS and an allowed xAI host (api.x.ai, api.grok.com, us.api.x.ai, or us.api.grok.com). To use another host, enable the extra endpoint host on the provider instance and enter that host name.';
 $string['error:invalidimagedata'] = 'The image service did not return a valid image.';
 $string['extraparams'] = 'Extra parameters';
 $string['extraparams_help'] = 'Extra parameters can be configured here. We support JSON format. For example:

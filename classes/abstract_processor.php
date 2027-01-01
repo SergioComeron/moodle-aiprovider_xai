@@ -148,6 +148,14 @@ abstract class abstract_processor extends process_base {
 
     #[\Override]
     protected function query_ai_api(): array {
+        $endpoint = (string) $this->get_endpoint();
+        if (!endpoint_policy::is_allowed($endpoint, $this->provider->config)) {
+            return \core_ai\error\factory::create(
+                400,
+                get_string('error:endpointnotallowed', 'aiprovider_xai'),
+            )->get_error_details();
+        }
+
         $request = $this->create_request_object(
             userid: $this->provider->generate_userid($this->action->get_configuration('userid')),
         );

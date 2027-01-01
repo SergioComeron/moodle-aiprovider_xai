@@ -51,6 +51,7 @@ $string['apikey_help'] = 'Get a key from the <a href="https://console.x.ai/" tar
 $string['custom_model_name'] = 'Custom model name';
 $string['customendpointhost'] = 'Extra endpoint host';
 $string['customendpointhost_help'] = 'Host name only, without a scheme or path. For example proxy.example.com. This host is used only when the extra endpoint host setting is enabled.';
+$string['error:apikeyunreadable'] = 'The stored xAI API key cannot be decrypted on this site. Open the provider settings and enter the key again.';
 $string['error:endpointnotallowed'] = 'The configured endpoint must use HTTPS and an allowed xAI host (api.x.ai, api.grok.com, us.api.x.ai, or us.api.grok.com). To use another host, enable the extra endpoint host on the provider instance and enter that host name.';
 $string['error:invalidimagedata'] = 'The image service did not return a valid image.';
 $string['extraparams'] = 'Extra parameters';

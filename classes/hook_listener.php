@@ -50,6 +50,29 @@ class hook_listener {
         $mform->addHelpButton('apikey', 'apikey', 'aiprovider_xai');
         $mform->addRule('apikey', get_string('required'), 'required', null, 'client');
 
+        // The admin form loads the raw config JSON. Show the plaintext key, never the ciphertext.
+        $id = optional_param('id', 0, PARAM_INT);
+        if ($id > 0) {
+            $manager = \core\di::get(\core_ai\manager::class);
+            $record = $manager->get_provider_record(['id' => $id], IGNORE_MISSING);
+            if ($record && $record->provider === provider::class) {
+                $config = json_decode($record->config, true);
+                $stored = is_array($config) ? (string) ($config['apikey'] ?? '') : '';
+                $plain = api_key::decrypt($stored);
+                if ($plain === null) {
+                    $mform->setDefault('apikey', '');
+                    $mform->addElement(
+                        'static',
+                        'apikeyunreadable',
+                        '',
+                        get_string('error:apikeyunreadable', 'aiprovider_xai'),
+                    );
+                } else if ($plain !== '') {
+                    $mform->setDefault('apikey', $plain);
+                }
+            }
+        }
+
         // Optional extra host, off unless an administrator enables it.
         $mform->addElement(
             'checkbox',
